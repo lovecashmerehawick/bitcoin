@@ -18,6 +18,7 @@ from concurrent import futures
 import configparser
 import csv
 import datetime
+import itertools
 import os
 import pathlib
 import platform
@@ -472,12 +473,15 @@ def main():
     logging_level = logging.INFO if args.quiet else logging.DEBUG
     logging.basicConfig(format='%(message)s', level=logging_level)
 
-    # Create base test directory
-    os.makedirs(args.tmpdirprefix, exist_ok=True)
-    tmpdir = tempfile.mkdtemp(
-        prefix=f"test_runner_₿_🏃_{datetime.datetime.now():%Y%m%d_%H%M%S}_",
-        dir=args.tmpdirprefix,
-    )
+    # Keep the timestamped directory name unless another run has already taken it.
+    base_tmpdir = f"{args.tmpdirprefix}/test_runner_₿_🏃_{datetime.datetime.now():%Y%m%d_%H%M%S}"
+    tmpdir = base_tmpdir
+    for suffix in itertools.count(1):
+        try:
+            os.makedirs(tmpdir)
+            break
+        except FileExistsError:
+            tmpdir = f"{base_tmpdir}_{suffix}"
 
     logging.debug("Temporary test directory at %s" % tmpdir)
 
