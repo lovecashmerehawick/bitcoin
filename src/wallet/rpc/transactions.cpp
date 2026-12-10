@@ -105,7 +105,7 @@ static UniValue ListReceived(const CWallet& wallet, const UniValue& params, cons
 
     // Tally
     std::map<CTxDestination, tallyitem> mapTally;
-    for (const auto& [_, wtx] : wallet.mapWallet) {
+    for (const auto& [txid, wtx] : wallet.mapWallet) {
 
         int nDepth = wallet.GetTxDepthInMainChain(wtx);
         if (nDepth < nMinDepth)
@@ -132,7 +132,10 @@ static UniValue ListReceived(const CWallet& wallet, const UniValue& params, cons
             tallyitem& item = mapTally[address];
             item.nAmount += txout.nValue;
             item.nConf = std::min(item.nConf, nDepth);
-            item.txids.push_back(wtx.GetHash());
+            // All outputs of a transaction are visited together.
+            if (item.txids.empty() || item.txids.back() != txid) {
+                item.txids.push_back(txid);
+            }
         }
     }
 
@@ -226,7 +229,7 @@ RPCMethod listreceivedbyaddress()
                             {RPCResult::Type::STR, "label", "The label of the receiving address. The default label is \"\""},
                             {RPCResult::Type::ARR, "txids", "",
                             {
-                                {RPCResult::Type::STR_HEX, "txid", "The ids of transactions received with the address"},
+                                {RPCResult::Type::STR_HEX, "txid", "The ids of distinct transactions received with the address"},
                             }},
                         }},
                     }

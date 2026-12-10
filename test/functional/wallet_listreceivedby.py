@@ -5,7 +5,9 @@
 """Test the listreceivedbyaddress, listreceivedbylabel, getreceivedybaddress, and getreceivedbylabel RPCs."""
 from decimal import Decimal
 
+from test_framework.address import address_to_scriptpubkey
 from test_framework.blocktools import COINBASE_MATURITY
+from test_framework.messages import COIN, CTransaction, CTxOut
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
     assert_array_result,
@@ -191,6 +193,8 @@ class ReceivedByTest(BitcoinTestFramework):
         balance = self.nodes[1].getreceivedbylabel("mynewlabel")
         assert_equal(balance, Decimal("0.0"))
 
+        self.test_multiple_outputs_to_one_address()
+
         self.log.info("Tests for including coinbase outputs")
 
         # Generate block reward to address with label
@@ -278,6 +282,30 @@ class ReceivedByTest(BitcoinTestFramework):
         assert_array_result(self.nodes[0].listreceivedbylabel(minconf=0, include_immature_coinbase=True),
                             {"label": label},
                             {}, True)
+
+    def test_multiple_outputs_to_one_address(self):
+        self.log.info("Each distinct transaction is listed once per receiving address")
+        sender, receiver = self.nodes
+        address = receiver.getnewaddress()
+        other = receiver.getnewaddress()
+        tx = CTransaction()
+        tx.vout = [
+            CTxOut(COIN, address_to_scriptpubkey(address)),
+            CTxOut(COIN, address_to_scriptpubkey(other)),
+            CTxOut(2 * COIN, address_to_scriptpubkey(address)),
+        ]
+        funded = sender.fundrawtransaction(tx.serialize().hex())
+        signed = sender.signrawtransactionwithwallet(funded["hex"])
+        multi_txid = sender.sendrawtransaction(signed["hex"])
+        single_txid = sender.sendtoaddress(address, 4)
+        self.generate(sender, 1)
+
+        receipt, = receiver.listreceivedbyaddress(address_filter=address)
+        assert_equal(receipt["amount"], 7)
+        assert_equal(sorted(receipt["txids"]), sorted([multi_txid, single_txid]))
+        other_receipt, = receiver.listreceivedbyaddress(address_filter=other)
+        assert_equal(other_receipt["amount"], 1)
+        assert_equal(other_receipt["txids"], [multi_txid])
 
 
 if __name__ == '__main__':
