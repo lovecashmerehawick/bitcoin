@@ -46,6 +46,11 @@ class WalletHDTest(BitcoinTestFramework):
         imp_xpub = imp_xpub_info["xpub"]
         imp_xprv = imp_xpub_info["xprv"]
 
+        # An existing active key should not acquire an unused() descriptor.
+        before = def_wallet.listdescriptors()["descriptors"]
+        assert_raises_rpc_error(-4, "HD key already exists", def_wallet.addhdkey, imp_xprv)
+        assert_equal(def_wallet.listdescriptors()["descriptors"], before)
+
         assert_raises_rpc_error(-5, "Extended public key (xpub) provided, but extended private key (xprv) is required", wallet.addhdkey, imp_xpub)
         assert_raises_rpc_error(-5, "Could not parse HD key", wallet.addhdkey, "not_an_extended_key")
         add_res = wallet.addhdkey(imp_xprv)

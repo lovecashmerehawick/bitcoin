@@ -3621,7 +3621,8 @@ util::Expected<CExtPubKey, WalletError> CWallet::AddHDKey(const std::optional<CE
     }
     WalletDescriptor w_desc(std::move(descs.at(0)), GetTime(), /*range_start=*/0, /*range_end=*/0, /*next_index=*/0);
 
-    if (GetDescriptorScriptPubKeyMan(w_desc) != nullptr) {
+    if (GetDescriptorScriptPubKeyMan(w_desc) != nullptr ||
+        (key && GetKey(key->key.GetPubKey().GetID()))) {
         return util::Unexpected{WalletError{
             WalletErrorCode::GenericError,
             _("HD key already exists")
