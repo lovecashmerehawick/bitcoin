@@ -132,7 +132,9 @@ static UniValue ListReceived(const CWallet& wallet, const UniValue& params, cons
             tallyitem& item = mapTally[address];
             item.nAmount += txout.nValue;
             item.nConf = std::min(item.nConf, nDepth);
-            item.txids.push_back(wtx.GetHash());
+            if (!by_label) {
+                item.txids.push_back(wtx.GetHash());
+            }
         }
     }
 
