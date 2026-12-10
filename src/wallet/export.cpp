@@ -12,7 +12,9 @@
 #include <wallet/sqlite.h>
 #include <wallet/wallet.h>
 
+#include <filesystem>
 #include <fstream>
+#include <system_error>
 
 namespace wallet {
 util::Expected<std::vector<WalletDescInfo>, std::string> ExportDescriptors(const CWallet& wallet, bool export_private)
@@ -54,12 +56,14 @@ util::Result<std::string> ExportWatchOnlyWallet(const CWallet& wallet, const fs:
     if (fs::exists(destination)) {
         return util::Error{strprintf(_("Error: Export destination '%s' already exists"), fs::PathToString(destination))};
     }
-    if (!std::ofstream{fs::PathToString(destination)}) {
+    std::error_code ec;
+    const fs::path full_path{std::filesystem::absolute(destination.std_path(), ec)};
+    if (ec || !std::ofstream{fs::PathToString(full_path)}) {
         return util::Error{strprintf(_("Error: Could not create file '%s'"), fs::PathToString(destination))};
     }
     bool success = false;
-    auto cleanup_destination = interfaces::MakeCleanupHandler([&success, &destination] {
-        if (!success) fs::remove(destination);
+    auto cleanup_destination = interfaces::MakeCleanupHandler([&success, &full_path] {
+        if (!success) fs::remove(full_path);
     });
 
     // Get the descriptors from this wallet
@@ -185,12 +189,12 @@ util::Result<std::string> ExportWatchOnlyWallet(const CWallet& wallet, const fs:
         }
 
         // Make a backup of this wallet at the specified destination directory
-        if (!watchonly_wallet->BackupWallet(fs::PathToString(destination))) {
+        if (!watchonly_wallet->BackupWallet(fs::PathToString(full_path))) {
             return util::Error{_("Error: Unable to write the exported wallet")};
         }
         success = true;
     }
 
-    return fs::PathToString(destination);
+    return fs::PathToString(full_path);
 }
 } // namespace wallet

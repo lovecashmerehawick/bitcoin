@@ -48,6 +48,13 @@ class WalletExportedWatchOnly(BitcoinTestFramework):
         assert_raises_rpc_error(-4, "Error: Export destination '.' already exists", offline_wallet.exportwatchonlywallet, ".")
         assert_raises_rpc_error(-4, f"Error: Export destination '{self.export_path}' already exists", offline_wallet.exportwatchonlywallet, self.export_path)
 
+        relative_name = "relative-watchonly.dat"
+        result = offline_wallet.exportwatchonlywallet(relative_name)
+        expected_path = os.path.join(self.options.tmpdir, relative_name)
+        assert_equal(result["exported_file"], expected_path)
+        assert os.path.isfile(expected_path)
+        assert_raises_rpc_error(-4, "already exists", offline_wallet.exportwatchonlywallet, relative_name)
+
         # Export the watchonly wallet file and load onto online node
         online_wallet = self.export_and_restore(offline_wallet, "basic_watchonly")
 
