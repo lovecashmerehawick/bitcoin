@@ -473,9 +473,11 @@ def main():
     logging.basicConfig(format='%(message)s', level=logging_level)
 
     # Create base test directory
-    tmpdir = "%s/test_runner_₿_🏃_%s" % (args.tmpdirprefix, datetime.datetime.now().strftime("%Y%m%d_%H%M%S"))
-
-    os.makedirs(tmpdir)
+    os.makedirs(args.tmpdirprefix, exist_ok=True)
+    tmpdir = tempfile.mkdtemp(
+        prefix=f"test_runner_₿_🏃_{datetime.datetime.now():%Y%m%d_%H%M%S}_",
+        dir=args.tmpdirprefix,
+    )
 
     logging.debug("Temporary test directory at %s" % tmpdir)
 
